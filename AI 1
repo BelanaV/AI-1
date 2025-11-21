@@ -1,0 +1,268 @@
+import React, { useState, useMemo } from 'react';
+import { BookOpen, CheckCircle, List, LogIn, LogOut, User } from 'lucide-react';
+
+// --- Static Course Data ---
+const initialCourses = [
+    { id: 1, title: 'Introduction to Python', description: 'Master the fundamentals: variables, control flow, functions, and basic data structures. Essential for any programming journey.', duration: '4 Weeks', instructor: 'Dr. Anya Sharma' },
+    { id: 2, title: 'Web Development Basics', description: 'Dive into HTML5, CSS3, and core JavaScript. Build your first responsive web page from scratch.', duration: '6 Weeks', instructor: 'Prof. Kenji Tanaka' },
+    { id: 3, title: 'Data Analysis with Pandas', description: 'Learn how to load, clean, transform, and visualize data using the powerful Python Pandas library.', duration: '3 Weeks', instructor: 'Ms. Maya Singh' },
+    { id: 4, title: 'React Hooks and State Management', description: 'Advanced concepts covering useState, useEffect, useContext, and building complex, efficient components.', duration: '5 Weeks', instructor: 'Mr. John Doe' },
+];
+
+// --- Main App Component ---
+
+const App = () => {
+    // State for navigation (view) and selected course
+    const [view, setView] = useState('list'); // 'list', 'detail', 'login'
+    const [selectedCourseId, setSelectedCourseId] = useState(null);
+
+    // State for course completion status
+    const [courseStatus, setCourseStatus] = useState(
+        initialCourses.reduce((acc, course) => {
+            acc[course.id] = 'Not Started';
+            return acc;
+        }, {})
+    );
+
+    // Simulated Authentication State
+    const [currentUser, setCurrentUser] = useState(null); // null or { name: 'Learner' }
+    
+    // --- Handlers ---
+
+    const handleViewDetails = (id) => {
+        setSelectedCourseId(id);
+        setView('detail');
+    };
+
+    const handleMarkComplete = (id) => {
+        setCourseStatus(prevStatus => ({
+            ...prevStatus,
+            [id]: 'Completed'
+        }));
+        // Optionally navigate back to the list
+        setTimeout(() => setView('list'), 500); 
+    };
+
+    const handleLogin = (username) => {
+        setCurrentUser({ name: username || 'Canvas Learner' });
+        setView('list');
+    };
+
+    const handleLogout = () => {
+        setCurrentUser(null);
+        setView('list');
+    };
+
+    // --- Derived Data ---
+
+    const coursesWithStatus = useMemo(() => {
+        return initialCourses.map(course => ({
+            ...course,
+            status: courseStatus[course.id] || 'Not Started'
+        }));
+    }, [courseStatus]);
+
+    const selectedCourse = coursesWithStatus.find(c => c.id === selectedCourseId);
+
+    // --- Components ---
+
+    const Header = () => (
+        <header className="bg-white shadow-md p-4 flex justify-between items-center sticky top-0 z-10 rounded-b-lg">
+            <h1 className="text-2xl font-bold text-indigo-700 cursor-pointer" onClick={() => setView('list')}>
+                <BookOpen className="inline-block mr-2 text-indigo-500" />
+                SkillBoost Academy
+            </h1>
+            <div className="flex items-center space-x-4">
+                {currentUser ? (
+                    <>
+                        <div className="flex items-center text-sm font-medium text-gray-700">
+                            <User className="w-5 h-5 mr-2 text-indigo-500" />
+                            Hello, {currentUser.name}
+                        </div>
+                        <button
+                            onClick={handleLogout}
+                            className="flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-full text-gray-700 hover:bg-gray-100 transition duration-150"
+                        >
+                            <LogOut className="w-4 h-4 mr-1" />
+                            Logout
+                        </button>
+                    </>
+                ) : (
+                    <button
+                        onClick={() => setView('login')}
+                        className="flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-full hover:bg-indigo-700 transition duration-150 shadow-md"
+                    >
+                        <LogIn className="w-4 h-4 mr-1" />
+                        Sign In
+                    </button>
+                )}
+            </div>
+        </header>
+    );
+
+    const CourseList = ({ courses }) => (
+        <div className="p-8">
+            <h2 className="text-3xl font-semibold text-gray-800 mb-6 flex items-center">
+                <List className="w-6 h-6 mr-3 text-indigo-500" />
+                Available Courses ({courses.length})
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {courses.map(course => (
+                    <div 
+                        key={course.id} 
+                        className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-indigo-400"
+                    >
+                        <div className="flex justify-between items-start mb-4">
+                            <h3 className="text-xl font-bold text-gray-900">{course.title}</h3>
+                            <span 
+                                className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                                    course.status === 'Completed' 
+                                        ? 'bg-green-100 text-green-700' 
+                                        : 'bg-yellow-100 text-yellow-700'
+                                }`}
+                            >
+                                {course.status}
+                            </span>
+                        </div>
+                        <p className="text-gray-600 mb-4 h-12 overflow-hidden">{course.description.split('.')[0] + '.'}</p>
+                        <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+                            <button
+                                onClick={() => handleViewDetails(course.id)}
+                                className="text-indigo-600 hover:text-indigo-800 font-medium transition duration-150"
+                            >
+                                View Details &rarr;
+                            </button>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+
+    const CourseDetail = ({ course, onComplete }) => (
+        <div className="p-8 max-w-4xl mx-auto">
+            <button 
+                onClick={() => setView('list')} 
+                className="text-indigo-600 hover:text-indigo-800 font-medium mb-6 flex items-center transition duration-150"
+            >
+                &larr; Back to Course List
+            </button>
+            <div className="bg-white p-8 rounded-xl shadow-2xl border-t-8 border-indigo-500">
+                <h2 className="text-4xl font-extrabold text-gray-900 mb-4">{course.title}</h2>
+                <div className="flex items-center space-x-2 text-lg text-gray-500 mb-6">
+                    <span>{course.duration}</span>
+                    <span className="font-bold text-xl">&middot;</span>
+                    <span>Instructor: {course.instructor}</span>
+                </div>
+                
+                <div className="p-4 bg-indigo-50 rounded-lg mb-6 flex items-center justify-between">
+                    <span className={`text-lg font-semibold ${course.status === 'Completed' ? 'text-green-700' : 'text-yellow-700'}`}>
+                        Status: {course.status}
+                    </span>
+                    {currentUser && course.status !== 'Completed' && (
+                        <button
+                            onClick={() => onComplete(course.id)}
+                            className="flex items-center px-6 py-3 bg-green-500 text-white font-bold rounded-full hover:bg-green-600 transition duration-200 shadow-md transform hover:scale-105"
+                        >
+                            <CheckCircle className="w-5 h-5 mr-2" />
+                            Mark as Completed
+                        </button>
+                    )}
+                    {!currentUser && (
+                        <span className="text-sm text-red-500 font-medium">Log in to mark as complete.</span>
+                    )}
+                </div>
+
+                <h3 className="text-2xl font-semibold text-gray-800 mt-8 mb-3 border-b pb-2">Course Overview</h3>
+                <p className="text-gray-700 leading-relaxed text-lg">{course.description}</p>
+                
+                <h3 className="text-2xl font-semibold text-gray-800 mt-8 mb-3 border-b pb-2">Syllabus (Mock Content)</h3>
+                <ul className="list-disc list-inside space-y-2 text-gray-700">
+                    <li>Module 1: Setup and Environment</li>
+                    <li>Module 2: Core Syntax and Logic</li>
+                    <li>Module 3: Advanced Data Structures</li>
+                    <li>Module 4: Practical Projects and Review</li>
+                </ul>
+
+            </div>
+        </div>
+    );
+
+    const LoginView = () => {
+        const [username, setUsername] = useState('');
+        
+        const handleSubmit = (e) => {
+            e.preventDefault();
+            handleLogin(username);
+        };
+
+        return (
+            <div className="flex justify-center items-center h-full min-h-[60vh] p-4">
+                <div className="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-full border-t-8 border-indigo-600">
+                    <h2 className="text-3xl font-bold text-indigo-700 mb-6 text-center">Welcome Back!</h2>
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div>
+                            <label htmlFor="username" className="block text-sm font-medium text-gray-700">Username</label>
+                            <input
+                                id="username"
+                                type="text"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                placeholder="e.g., JaneDoe"
+                                required
+                                className="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+                            <input
+                                id="password"
+                                type="password"
+                                defaultValue="********"
+                                disabled
+                                className="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm bg-gray-50 cursor-not-allowed"
+                            />
+                        </div>
+                        <button
+                            type="submit"
+                            className="w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150"
+                        >
+                            Log In / Start Learning
+                        </button>
+                    </form>
+                    <p className="mt-4 text-center text-sm text-gray-500">
+                        (Authentication is simulated for this demo.)
+                    </p>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Conditional Rendering (Router) ---
+    const renderContent = () => {
+        switch (view) {
+            case 'list':
+                return <CourseList courses={coursesWithStatus} />;
+            case 'detail':
+                if (selectedCourse) {
+                    return <CourseDetail course={selectedCourse} onComplete={handleMarkComplete} />;
+                }
+                return <div className="p-8 text-center text-gray-500">Course not found.</div>;
+            case 'login':
+                return <LoginView />;
+            default:
+                return <CourseList courses={coursesWithStatus} />;
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-50 font-sans antialiased">
+            <Header />
+            <main className="container mx-auto pb-10">
+                {renderContent()}
+            </main>
+        </div>
+    );
+};
+
+export default App;
